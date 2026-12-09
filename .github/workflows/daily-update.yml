@@ -1,0 +1,45 @@
+name: Daily GitHub Streak Update
+
+on:
+  schedule:
+    # Every day at 12:00 PM IST (06:30 UTC)
+    - cron: "30 6 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate daily update
+        run: python scripts/daily_update.py
+
+      - name: Configure Git
+        run: |
+          git config user.name "${{ vars.GIT_NAME }}"
+          git config user.email "${{ vars.GIT_EMAIL }}"
+
+      - name: Commit and push daily update
+        run: |
+          git add daily_logs/ data/streak.json streak.md
+
+          if git diff --cached --quiet; then
+            echo "No new changes."
+          else
+            git commit -m "chore: update daily streak"
+            git push origin HEAD:main
+          fi
